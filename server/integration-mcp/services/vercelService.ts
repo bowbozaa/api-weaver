@@ -27,6 +27,15 @@ function getHeaders() {
   };
 }
 
+// IDs go into the URL path of requests that carry our Vercel token, so reject
+// anything that could point the request at a different endpoint.
+function deploymentPath(deploymentId: string): string {
+  if (!/^[A-Za-z0-9][A-Za-z0-9_.-]*$/.test(deploymentId)) {
+    throw new Error("Invalid deployment ID");
+  }
+  return encodeURIComponent(deploymentId);
+}
+
 export async function listProjects(): Promise<any> {
   const response = await fetchWithTimeout(`${VERCEL_API}/v9/projects`, {
     headers: getHeaders(),
@@ -43,7 +52,7 @@ export async function listProjects(): Promise<any> {
 export async function listDeployments(projectId?: string, limit: number = 20): Promise<any> {
   let url = `${VERCEL_API}/v6/deployments?limit=${limit}`;
   if (projectId) {
-    url += `&projectId=${projectId}`;
+    url += `&projectId=${encodeURIComponent(projectId)}`;
   }
 
   const response = await fetchWithTimeout(url, {
@@ -87,7 +96,7 @@ export async function createDeployment(
 }
 
 export async function getDeployment(deploymentId: string): Promise<any> {
-  const response = await fetchWithTimeout(`${VERCEL_API}/v13/deployments/${deploymentId}`, {
+  const response = await fetchWithTimeout(`${VERCEL_API}/v13/deployments/${deploymentPath(deploymentId)}`, {
     headers: getHeaders(),
   });
 
@@ -100,7 +109,7 @@ export async function getDeployment(deploymentId: string): Promise<any> {
 }
 
 export async function cancelDeployment(deploymentId: string): Promise<any> {
-  const response = await fetchWithTimeout(`${VERCEL_API}/v12/deployments/${deploymentId}/cancel`, {
+  const response = await fetchWithTimeout(`${VERCEL_API}/v12/deployments/${deploymentPath(deploymentId)}/cancel`, {
     method: "PATCH",
     headers: getHeaders(),
   });
