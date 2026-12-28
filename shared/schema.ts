@@ -76,14 +76,14 @@ export type AIResponse = z.infer<typeof aiResponseSchema>;
 export const mcpToolSchema = z.object({
   name: z.string(),
   description: z.string(),
-  inputSchema: z.record(z.any()),
+  inputSchema: z.record(z.string(), z.any()),
 });
 
 export const mcpToolCallSchema = z.object({
   jsonrpc: z.literal("2.0"),
   id: z.union([z.string(), z.number()]),
   method: z.string(),
-  params: z.record(z.any()).optional(),
+  params: z.record(z.string(), z.any()).optional(),
 });
 
 export type MCPTool = z.infer<typeof mcpToolSchema>;
