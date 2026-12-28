@@ -1679,7 +1679,7 @@ export async function registerRoutes(
       res.json(result);
     } catch (error: any) {
       if (error instanceof z.ZodError) {
-        return res.status(400).json({ error: "Validation Error", message: error.errors[0].message });
+        return res.status(400).json({ error: "Validation Error", message: error.issues[0].message });
       }
       res.status(400).json({ error: "Bad Request", message: error.message });
     }
@@ -1807,7 +1807,7 @@ export async function registerRoutes(
       res.json(result);
     } catch (error: any) {
       if (error instanceof z.ZodError) {
-        return res.status(400).json({ error: "Validation Error", message: error.errors[0].message });
+        return res.status(400).json({ error: "Validation Error", message: error.issues[0].message });
       }
       res.status(400).json({ error: "Bad Request", message: error.message });
     }
@@ -1876,7 +1876,7 @@ export async function registerRoutes(
       res.json(response);
     } catch (error: any) {
       if (error instanceof z.ZodError) {
-        return res.status(400).json({ error: "Validation Error", message: error.errors[0].message });
+        return res.status(400).json({ error: "Validation Error", message: error.issues[0].message });
       }
       res.status(400).json({ error: "Bad Request", message: error.message });
     }
