@@ -1,5 +1,6 @@
 import type { Server } from "http";
 import type { Express } from "express";
+import rateLimit from "express-rate-limit";
 import { createServer as createViteServer } from "vite";
 import fs from "fs";
 import path from "path";
@@ -16,7 +17,7 @@ export async function setupVite(httpServer: Server, app: Express) {
 
   app.use(vite.middlewares);
 
-  app.use("*", async (req, res, next) => {
+  app.use("*", rateLimit({ windowMs: 60_000, max: 1000 }), async (req, res, next) => {
     const url = req.originalUrl;
     try {
       const htmlPath = path.resolve(process.cwd(), "client", "index.html");

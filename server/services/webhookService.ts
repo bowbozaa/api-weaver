@@ -1,6 +1,5 @@
 import { randomUUID } from "crypto";
 import crypto from "crypto";
-import { assertPublicUrl } from "../lib/publicUrl";
 
 type WebhookEvent =
   | "api.request"
@@ -39,12 +38,9 @@ const SUPPORTED_EVENTS: WebhookEvent[] = [
 ];
 
 const webhooks = new Map<string, WebhookSubscription>();
+// Delivery is not implemented, so this stays empty. Before adding it, block
+// private and internal target addresses (SSRF), including via DNS rebinding.
 const deliveryLogs: WebhookDeliveryLog[] = [];
-const MAX_LOGS = 1000;
-
-function signPayload(payload: string, secret: string): string {
-  return crypto.createHmac("sha256", secret).update(payload).digest("hex");
-}
 
 export function registerWebhook(
   url: string,
@@ -85,73 +81,6 @@ export function listWebhooks(): WebhookSubscription[] {
 
 export function getWebhook(id: string): WebhookSubscription | undefined {
   return webhooks.get(id);
-}
-
-export async function triggerWebhook(
-  event: WebhookEvent,
-  payload: Record<string, unknown>
-): Promise<WebhookDeliveryLog[]> {
-  const matchingWebhooks = Array.from(webhooks.values()).filter(
-    (wh) => wh.active && wh.events.includes(event)
-  );
-
-  const logs: WebhookDeliveryLog[] = [];
-
-  for (const webhook of matchingWebhooks) {
-    const start = Date.now();
-    const body = JSON.stringify({ event, payload, timestamp: new Date().toISOString() });
-    const signature = signPayload(body, webhook.secret);
-
-    let log: WebhookDeliveryLog;
-
-    try {
-      await assertPublicUrl(webhook.url);
-      const response = await fetch(webhook.url, {
-        method: "POST",
-        redirect: "error",
-        headers: {
-          "Content-Type": "application/json",
-          "X-Webhook-Signature": signature,
-          "X-Webhook-Event": event,
-        },
-        body,
-        signal: AbortSignal.timeout(10000),
-      });
-
-      log = {
-        id: randomUUID(),
-        webhookId: webhook.id,
-        event,
-        payload,
-        status: response.ok ? "success" : "failed",
-        statusCode: response.status,
-        error: response.ok ? null : `HTTP ${response.status}`,
-        deliveredAt: new Date(),
-        duration: Date.now() - start,
-      };
-    } catch (err) {
-      log = {
-        id: randomUUID(),
-        webhookId: webhook.id,
-        event,
-        payload,
-        status: "failed",
-        statusCode: null,
-        error: err instanceof Error ? err.message : "Unknown error",
-        deliveredAt: new Date(),
-        duration: Date.now() - start,
-      };
-    }
-
-    deliveryLogs.unshift(log);
-    logs.push(log);
-  }
-
-  if (deliveryLogs.length > MAX_LOGS) {
-    deliveryLogs.length = MAX_LOGS;
-  }
-
-  return logs;
 }
 
 export function getWebhookLogs(
