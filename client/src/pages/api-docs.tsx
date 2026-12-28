@@ -267,7 +267,7 @@ const API_CATEGORIES: EndpointCategory[] = [
         },
         response: {
           status: 200,
-          body: { response: "An API gateway is...", model: "claude-3-5-sonnet", tokensUsed: 350 },
+          body: { response: "An API gateway is...", model: "claude-sonnet-5-6", tokensUsed: 350 },
         },
       },
       {

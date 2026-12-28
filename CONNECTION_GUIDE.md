@@ -85,7 +85,7 @@ curl -X POST https://your-app.replit.app/api/content/ai/claude \
 {
   "response": "React hooks are functions that...",
   "tokensUsed": 245,
-  "model": "claude-sonnet-4-20250514"
+  "model": "claude-sonnet-5-6"
 }
 ```
 
