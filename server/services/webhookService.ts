@@ -1,5 +1,6 @@
 import { randomUUID } from "crypto";
 import crypto from "crypto";
+import { assertPublicUrl } from "../lib/publicUrl";
 
 type WebhookEvent =
   | "api.request"
@@ -57,6 +58,10 @@ export function registerWebhook(
     );
   }
 
+  if (!/^https?:$/.test(new URL(url).protocol)) {
+    throw new Error("Webhook URL must use http or https");
+  }
+
   const webhook: WebhookSubscription = {
     id: randomUUID(),
     url,
@@ -100,8 +105,10 @@ export async function triggerWebhook(
     let log: WebhookDeliveryLog;
 
     try {
+      await assertPublicUrl(webhook.url);
       const response = await fetch(webhook.url, {
         method: "POST",
+        redirect: "error",
         headers: {
           "Content-Type": "application/json",
           "X-Webhook-Signature": signature,
