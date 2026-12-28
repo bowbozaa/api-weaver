@@ -1,3 +1,5 @@
+import { buildClaudeRequest, parseClaudeResponse } from "../../lib/claudeMessages";
+
 const TIMEOUT_MS = 30000;
 
 interface AIPrompt {
@@ -21,7 +23,6 @@ interface AIServiceConfig {
 const AI_CONFIGS = {
   claude: {
     baseUrl: "https://api.anthropic.com/v1/messages",
-    defaultModel: "claude-3-5-sonnet-20241022",
   },
   gpt: {
     baseUrl: "https://api.openai.com/v1/chat/completions",
@@ -65,11 +66,7 @@ export async function callClaude(prompt: AIPrompt): Promise<AIResponse> {
       "x-api-key": apiKey,
       "anthropic-version": "2023-06-01",
     },
-    body: JSON.stringify({
-      model: prompt.model || AI_CONFIGS.claude.defaultModel,
-      max_tokens: prompt.maxTokens || 1000,
-      messages: [{ role: "user", content: prompt.prompt }],
-    }),
+    body: JSON.stringify(buildClaudeRequest(prompt)),
   });
 
   if (!response.ok) {
@@ -77,12 +74,7 @@ export async function callClaude(prompt: AIPrompt): Promise<AIResponse> {
     throw new Error(`Claude API error: ${response.status} - ${error}`);
   }
 
-  const data = await response.json();
-  return {
-    response: data.content[0]?.text || "",
-    tokensUsed: data.usage?.output_tokens,
-    model: data.model,
-  };
+  return parseClaudeResponse(await response.json());
 }
 
 // Transparent passthrough to the Anthropic Messages API. Unlike callClaude,
